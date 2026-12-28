@@ -26,6 +26,8 @@ class Etat:
         self.message: dict = {}
         self.version = 0
         self.cond = threading.Condition()
+        self.vp_ouvert = False   # VideoPsalm trouvé
+        self.clients = 0         # pages du bandeau connectées (OBS, navigateur)
 
     def publier(self, m: dict):
         with self.cond:
@@ -63,20 +65,24 @@ def boucle(etat: Etat, intervalle: float):
                 if not attente_vp:
                     print("En attente de VideoPsalm...", flush=True)
                     attente_vp = True
+                etat.vp_ouvert = False
                 etat.publier({})
                 time.sleep(2)
                 continue
             attente_vp = False
+            etat.vp_ouvert = True
             if lecture is not None:
                 etat.publier(interpreter(lecture, bible))
         except Exception as e:  # le pont ne doit jamais s'arrêter pendant le culte
             print("Erreur :", e, flush=True)
             vp.hwnd = 0
+            etat.vp_ouvert = False
             time.sleep(1)
         time.sleep(intervalle)
 
 
-def serveur(etat: Etat, port: int):
+def creer_serveur(etat: Etat, port: int) -> ThreadingHTTPServer:
+    """Serveur prêt à lancer avec serve_forever() ; OSError si le port est déjà pris."""
     page = (DOSSIER / "bandeau.html").read_bytes()
 
     class Gestion(BaseHTTPRequestHandler):
@@ -96,6 +102,8 @@ def serveur(etat: Etat, port: int):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 vu = -1
+                with etat.cond:
+                    etat.clients += 1
                 try:
                     while True:
                         with etat.cond:
@@ -110,6 +118,9 @@ def serveur(etat: Etat, port: int):
                         self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                     pass
+                finally:
+                    with etat.cond:
+                        etat.clients -= 1
             elif self.path == "/etat":
                 corps = json.dumps(etat.message, ensure_ascii=False).encode()
                 self.send_response(200)
@@ -120,7 +131,8 @@ def serveur(etat: Etat, port: int):
                 self.send_error(404)
 
     ThreadingHTTPServer.daemon_threads = True
-    ThreadingHTTPServer(("0.0.0.0", port), Gestion).serve_forever()
+    ThreadingHTTPServer.allow_reuse_address = False  # deux ponts ouverts : le second doit échouer
+    return ThreadingHTTPServer(("0.0.0.0", port), Gestion)
 
 
 def main():
@@ -131,7 +143,7 @@ def main():
     etat = Etat()
     threading.Thread(target=boucle, args=(etat, a.intervalle), daemon=True).start()
     print(f"Pont VideoPsalm -> OBS : http://localhost:{a.port}/  (Ctrl+C pour arrêter)", flush=True)
-    serveur(etat, a.port)
+    creer_serveur(etat, a.port).serve_forever()
 
 
 if __name__ == "__main__":
