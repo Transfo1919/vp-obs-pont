@@ -3,7 +3,9 @@
 Affiche le verset projeté dans VideoPsalm en bandeau dans le direct OBS.
 
 ## PC de projection (Windows, VideoPsalm)
-1. Lancer le pont en même temps que VideoPsalm.
+1. Copier `Pont-VideoPsalm-OBS.exe` sur le PC (pas besoin d'installer Python) et le lancer en même temps que VideoPsalm. Une fenêtre noire s'ouvre et affiche chaque verset envoyé ; la fermer arrête le pont.
+   - Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même.
+   - Le fabriquer à nouveau : `.venv\Scripts\pyinstaller --onefile --name Pont-VideoPsalm-OBS --add-data "bandeau.html;." --collect-all winrt --collect-all uiautomation --collect-submodules comtypes pont.py` (résultat dans `dist\`).
 2. Au premier lancement, Windows demande l'accès au réseau : cocher **Réseaux privés**, puis Autoriser.
 3. Le Wi-Fi doit être en **Réseau privé** : Paramètres > Réseau et Internet > Wi-Fi > (nom du réseau) > Réseau privé.
 4. Noter l'adresse du PC : Invite de commandes > `ipconfig` > « Adresse IPv4 ». La réserver dans la box pour qu'elle ne change pas.
