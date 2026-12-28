@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bandeau verset</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  #bandeau {
+    position: absolute; left: 90px; right: 90px; bottom: 70px;
+    padding: 30px 44px 34px 52px;
+    background: linear-gradient(90deg, rgba(11,21,48,.92), rgba(11,21,48,.80) 70%, rgba(11,21,48,.65));
+    border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    color: #fff; font-family: "Segoe UI", Arial, sans-serif;
+    opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease;
+  }
+  #bandeau::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 6px; border-radius: 3px; background: #c8964a; }
+  #bandeau.visible { opacity: 1; transform: none; }
+  #ref { font-size: 30px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #e2b66e; margin-bottom: 10px; }
+  #ref .version { color: rgba(255,255,255,.55); font-weight: 400; letter-spacing: 1px; }
+  #texte { font-size: 46px; line-height: 1.28; font-weight: 400; transition: opacity .3s ease; }
+  #texte.change { opacity: 0; }
+  #texte sup { font-size: .5em; color: #e2b66e; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div id="bandeau"><div id="ref"></div><div id="texte"></div></div>
+<script>
+  const bandeau = document.getElementById("bandeau");
+  const ref = document.getElementById("ref");
+  const texte = document.getElementById("texte");
+
+  function ajuster() {
+    // texte long : on réduit la taille pour que le bandeau ne dépasse pas 40 % de l'image
+    let taille = 46;
+    texte.style.fontSize = taille + "px";
+    while (bandeau.offsetHeight > 430 && taille > 26) { taille -= 2; texte.style.fontSize = taille + "px"; }
+  }
+
+  function afficher(m) {
+    if (!m || !m.texte) { bandeau.classList.remove("visible"); return; }
+    const remplir = () => {
+      ref.innerHTML = "";
+      ref.append(m.reference || "");
+      if (m.version) { const v = document.createElement("span"); v.className = "version"; v.textContent = " · " + m.version; ref.append(v); }
+      texte.textContent = m.texte;
+      ajuster();
+      texte.classList.remove("change");
+    };
+    if (bandeau.classList.contains("visible")) { texte.classList.add("change"); setTimeout(remplir, 300); }
+    else { remplir(); bandeau.classList.add("visible"); }
+  }
+
+  const demo = new URLSearchParams(location.search).get("demo");
+  if (demo) {
+    afficher(JSON.parse(decodeURIComponent(demo)));
+  } else {
+    // flux envoyé par le pont ; EventSource se reconnecte tout seul si le Wi-Fi coupe
+    new EventSource("/flux").onmessage = (e) => afficher(JSON.parse(e.data));
+  }
+</script>
+</body>
+</html>
