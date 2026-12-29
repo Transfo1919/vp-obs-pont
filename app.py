@@ -16,7 +16,7 @@ import customtkinter as ctk
 
 import pont
 
-VERSION = "1.0"
+VERSION = "1.1"
 PORT = 8765
 
 DOSSIER_JOURNAL = Path(os.environ.get("APPDATA", Path.home())) / "Pont VideoPsalm OBS"
@@ -61,7 +61,7 @@ class Fenetre:
         ctk.set_appearance_mode("light")
         R = self.racine = ctk.CTk(fg_color=FOND_APP)
         R.title("Pont VideoPsalm vers OBS")
-        R.geometry("520x690")
+        R.geometry("520x820")
         R.minsize(460, 560)
         ico = next((f for f in (RESSOURCES / "icone.ico", RESSOURCES / "ressources" / "icone.ico") if f.exists()),
                    RESSOURCES / "icone.ico")
@@ -107,6 +107,18 @@ class Fenetre:
         ctk.CTkLabel(c, text="Sur le Mac, dans OBS : source Navigateur, largeur 1920, hauteur 1080.",
                      font=self._f(13), text_color=GRIS, anchor="w", wraplength=440,
                      justify="left").pack(fill="x", padx=16, pady=(0, 12))
+
+        # Télécommande sur téléphone
+        c = self._carte(R, "Télécommande sur téléphone")
+        ligne = ctk.CTkFrame(c, fg_color="transparent")
+        ligne.pack(fill="x", padx=16, pady=(12, 2))
+        self.adresse_telec = ctk.CTkLabel(ligne, text="", font=self._f(15, True), text_color=TEXTE, anchor="w")
+        self.adresse_telec.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(ligne, text=f"Code  {self.etat.code}", font=self._f(17, True),
+                     text_color=OR).pack(side="right")
+        self.texte_telec = ctk.CTkLabel(c, text="", font=self._f(13), text_color=GRIS, anchor="w",
+                                        wraplength=440, justify="left")
+        self.texte_telec.pack(fill="x", padx=16, pady=(0, 12))
 
         bas = ctk.CTkFrame(R, fg_color=FOND_APP)
         bas.pack(fill="x", side="bottom", padx=22, pady=(4, 18))
@@ -171,6 +183,13 @@ class Fenetre:
         ip = adresse_locale()
         self.adresse.configure(text=f"http://{ip}:{PORT}/" if ip else "Pas de réseau",
                                text_color=TEXTE if ip else ROUGE)
+        self.adresse_telec.configure(text=f"http://{ip}:{PORT}/telecommande" if ip else "Pas de réseau",
+                                     text_color=TEXTE if ip else ROUGE)
+        t = e.telephones
+        self.texte_telec.configure(
+            text=(f"{t} téléphone{'s' if t > 1 else ''} relié{'s' if t > 1 else ''}. " if t else
+                  "Ouvrir cette adresse sur un téléphone branché sur le même Wi-Fi. ")
+            + "Il pilote VideoPsalm : Suivant, Précédent, écran noir, bouclier, chants de l'agenda.")
         self.racine.after(500, self._rafraichir)
 
 
@@ -187,6 +206,7 @@ def main():
     if not erreur:
         threading.Thread(target=serveur.serve_forever, daemon=True).start()
         threading.Thread(target=pont.boucle, args=(etat, 0.3), daemon=True).start()
+        etat.telec.demarrer()
     Fenetre(etat, erreur).racine.mainloop()
 
 

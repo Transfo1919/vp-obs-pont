@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1d44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Télécommande · Église Bethesda</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; height: 100dvh; }
+body {
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+  font: 14px "Segoe UI", -apple-system, Roboto, sans-serif; color: #1e1e1e; background: #f0f0f0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+button { font: inherit; cursor: pointer; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Haut */
+header {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: linear-gradient(90deg, #0f1d44, #1b2c5c); color: #fff; border-bottom: 2px solid #c8964a;
+}
+header .titre { flex: 1; min-width: 0; }
+header b { display: block; font-size: 15px; color: #e2b66e; letter-spacing: .3px; }
+header small { display: block; color: #aab6d6; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etat { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cfd8ef; white-space: nowrap; }
+.etat i { width: 10px; height: 10px; border-radius: 50%; background: #8e8e93; }
+.etat.ok i { background: #34c759; box-shadow: 0 0 6px #34c759; }
+.etat.attente i { background: #ff9500; }
+.etat.coupe i { background: #ff3b30; }
+
+/* Aperçu de l'écran */
+#zApercu { flex: none; padding: 6px; background: #2b2b2b; position: relative; }
+.ecran {
+  width: 100%; aspect-ratio: 16 / 9; position: relative; overflow: hidden; background: #000; color: #fff;
+  container-type: inline-size; display: grid; place-items: center;
+}
+.ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ecran .txt { padding: 4cqw 6cqw; text-align: center; font-size: 4.4cqw; line-height: 1.3; white-space: pre-line; text-shadow: 0 1px 3px #000; }
+.badges { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+.badges span { background: #000c; color: #fff; border: 1px solid #fff6; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: .4px; }
+.badges .rouge { background: #c62828e6; border-color: #ff8a80; }
+.badges .violet { background: #5a46b0e6; border-color: #b8aaf0; }
+.badges .gris { background: #555e; }
+
+/* Listes */
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px; gap: 6px; }
+.cadre { flex: 1; min-height: 0; border: 1px solid #c9c9c9; background: #fff; display: flex; flex-direction: column; }
+.cadre-titre { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 13px; color: #333; background: #f7f7f7; border-bottom: 1px solid #e3e3e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.liste { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+#diapos li { display: flex; gap: 8px; padding: 9px 8px; border-bottom: 1px solid #ddd; font-size: 13.5px; line-height: 1.35; }
+#diapos li:active, #agenda li:active { background: #e5f1fb; }
+#diapos li.sel { background: #d0d0d0; box-shadow: inset 5px 0 #2f8cf0; }
+#diapos li.cachee { opacity: .45; }
+#diapos .dl { flex: none; width: 28px; text-align: center; color: #555; font-weight: 700; }
+#diapos .dt { white-space: pre-line; }
+#diapos .plus { text-align: center; color: #888; font-size: 12px; padding: 8px; display: block; }
+#agenda li { display: flex; align-items: center; gap: 8px; padding: 11px 10px; border-bottom: 1px solid #eee; font-size: 14.5px; }
+#agenda li.sel { background: #d9d9d9; font-weight: 700; }
+#agenda li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vide { color: #888; text-align: center; padding: 24px 16px; font-size: 14px; }
+
+/* Barre des boutons */
+#barre { flex: none; display: flex; justify-content: space-around; align-items: center; gap: 4px; padding: 6px 4px; background: #f2f2f2; border-top: 1px solid #d5d5d5; }
+#barre button { flex: none; width: 64px; height: 60px; border: 1px solid transparent; background: transparent; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #444; }
+#barre button:active { background: #e5f1fb; border-color: #a8cfee; }
+#barre button.on { background: #cfcfcf; border-color: #9a9a9a; }
+#barre .grand { width: 84px; background: #e5f1fb; border-color: #a8cfee; }
+#barre button:disabled { opacity: .35; }
+#barre .ic { width: 30px; height: 30px; }
+#bPrecedent .ic { transform: rotate(180deg); }
+
+/* Onglets */
+nav { flex: none; display: flex; background: #fff; border-top: 1px solid #ddd; padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; border: 0; background: none; padding: 8px 0 7px; font-size: 12px; color: #777; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav button .ic { width: 22px; height: 22px; opacity: .55; }
+nav button.actif { color: #1f4fb3; font-weight: 600; }
+nav button.actif .ic { opacity: 1; }
+body[data-onglet="diapos"] #cAgenda, body[data-onglet="agenda"] #cDiapos { display: none; }
+
+/* Code d'accès */
+#ecranCode { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 0%, #2a3f7c, #0b1126 70%); color: #fff; text-align: center; }
+#ecranCode h1 { font: 400 30px Georgia, serif; margin: 0; }
+#ecranCode .or { width: 90px; height: 3px; background: #c8964a; margin: 14px auto 18px; }
+#ecranCode p { color: #c9d3ee; font-size: 15px; line-height: 1.45; margin: 0 0 18px; }
+#code { width: 190px; font: 700 34px/1 "Segoe UI", sans-serif; letter-spacing: 14px; text-align: center; padding: 12px 0 12px 14px;
+  border: 2px solid #c8964a; border-radius: 14px; background: #0f1d44; color: #fff; outline: none; }
+#ecranCode button { display: block; margin: 18px auto 0; border: 0; border-radius: 22px; padding: 12px 34px; font-size: 16px; font-weight: 700; background: #c8964a; color: #1b1406; }
+#codeFaux { color: #ff8a80; font-size: 14px; min-height: 20px; margin-top: 12px; }
+
+#toast { position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%); background: #1c1c1ee6; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; }
+#toast.on { opacity: 1; }
+
+/* Téléphone couché : aperçu à gauche */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { display: grid; grid-template-columns: 46% 1fr; grid-template-rows: auto 1fr auto auto; }
+  header { grid-column: 1 / 3; padding-top: 6px; padding-bottom: 6px; }
+  #zApercu { grid-column: 1; grid-row: 2; display: flex; align-items: center; }
+  main { grid-column: 2; grid-row: 2 / 4; }
+  #barre { grid-column: 1; grid-row: 3; }
+  nav { grid-column: 1 / 3; grid-row: 4; }
+  nav button { flex-direction: row; justify-content: center; gap: 6px; padding: 5px 0; }
+  #barre button { height: 50px; width: 58px; }
+}
+
+/* Icônes : les mêmes que dans le jeu de formation (et que dans VideoPsalm) */
+.ic { display: inline-block; width: 26px; height: 26px; background: center / contain no-repeat; flex: none; }
+.ic-agenda { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='8' width='20' height='20' fill='%23ffe9a6' stroke='%23b98d1d'/%3E%3Ccircle cx='22' cy='10' r='8' fill='%23dfeaf8' stroke='%23476a9a'/%3E%3Cpath d='M22 5v5h4' stroke='%23476a9a' fill='none' stroke-width='2'/%3E%3C/svg%3E"); }
+.ic-chant { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 6l15-3v18' stroke='%23284f9c' stroke-width='3' fill='none'/%3E%3Cpath d='M11 6v18' stroke='%23284f9c' stroke-width='3'/%3E%3Cellipse cx='7.5' cy='24' rx='4.5' ry='3.5' fill='%23284f9c'/%3E%3Cellipse cx='22.5' cy='21' rx='4.5' ry='3.5' fill='%23284f9c'/%3E%3C/svg%3E"); }
+.ic-suivant { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 10l11 11 11-11' stroke='%232f7de0' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.ic-lune { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23f3d23b'/%3E%3Ccircle cx='20' cy='16' r='12' fill='%23141a5c'/%3E%3C/svg%3E"); }
+.ic-texte { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='22' height='26' fill='%23eef4ff' stroke='%235b79a8'/%3E%3Cpath d='M9 9h14M9 13h14M9 17h14M9 21h10' stroke='%235b79a8' stroke-width='2'/%3E%3C/svg%3E"); }
+.ic-bouclier { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11 4c0 11-4 18-11 22C9 25 5 18 5 7z' fill='%239c8be0' stroke='%235a46b0'/%3E%3Cpath d='M16 3v26C9 25 5 18 5 7z' fill='%23b8aaf0'/%3E%3C/svg%3E"); }
+.ic-flocon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%2329a0dc' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M16 3v26M5 9.5l22 13M5 22.5l22-13'/%3E%3C/g%3E%3Cg stroke='%2329a0dc' stroke-width='2' fill='none'%3E%3Cpath d='M12 5l4 4 4-4M12 27l4-4 4 4'/%3E%3C/g%3E%3C/svg%3E"); }
+.ic-projeter { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='17' fill='%23fff' stroke='%23667'/%3E%3Ccircle cx='17' cy='12' r='4' fill='%2342a05a'/%3E%3Cpath d='M13 12l-4 3h8z' fill='%23e05a4c'/%3E%3Cpath d='M16 21v4M11 30l5-5 5 5' stroke='%23885533' stroke-width='2' fill='none'/%3E%3C/svg%3E"); }
+.ic-bible { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 4h18l3 3v22H9l-3-3z' fill='%23704a1c' stroke='%23412a0d'/%3E%3Cpath d='M9 7h18v22H9z' fill='%238a5c25'/%3E%3Cpath d='M17 11v12M13 15h8' stroke='%23f2c94c' stroke-width='2'/%3E%3C/svg%3E"); }
+</style>
+</head>
+<body data-onglet="diapos">
+
+<header>
+  <div class="titre"><b>Télécommande</b><small id="titre">Église Bethesda</small></div>
+  <div class="etat" id="etat"><i></i><span id="etatTexte">Connexion…</span></div>
+</header>
+
+<section id="zApercu">
+  <div class="ecran" id="ecran"><img id="image" alt="" hidden><div class="txt" id="texteEcran"></div></div>
+  <div class="badges" id="badges"></div>
+</section>
+
+<main>
+  <section class="cadre" id="cDiapos">
+    <div class="cadre-titre" id="titreDiapos">Diapositives</div>
+    <ul class="liste" id="diapos"></ul>
+  </section>
+  <section class="cadre" id="cAgenda">
+    <div class="cadre-titre"><span class="ic ic-agenda" style="width:16px;height:16px"></span><span id="nomAgenda">Agenda</span></div>
+    <ul class="liste" id="agenda"></ul>
+  </section>
+</main>
+
+<div id="barre">
+  <button id="bPrecedent" title="Précédent"><span class="ic ic-suivant"></span>Précédent</button>
+  <button id="bNoir" title="Éteindre l'écran"><span class="ic ic-lune"></span>Noir</button>
+  <button id="bTexte" title="Masquer le texte"><span class="ic ic-texte"></span>Texte</button>
+  <button id="bBouclier" title="Bouclier"><span class="ic ic-bouclier"></span>Bouclier</button>
+  <button id="bSuivant" class="grand" title="Suivant"><span class="ic ic-suivant"></span>Suivant</button>
+</div>
+
+<nav>
+  <button data-o="diapos" class="actif"><span class="ic ic-texte"></span>Diapositives</button>
+  <button data-o="agenda"><span class="ic ic-agenda"></span>Agenda</button>
+</nav>
+
+<div id="toast"></div>
+
+<div id="ecranCode" hidden>
+  <div>
+    <h1>Télécommande</h1>
+    <div class="or"></div>
+    <p>Tape le code à 4 chiffres affiché<br>dans la fenêtre du pont, sur le PC de projection.</p>
+    <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    <div id="codeFaux"></div>
+    <button id="bCode">Entrer</button>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let code = localStorage.getItem("telec-code") || "";
+let etat = { vp: false }, flux = null, imageVue = null;
+
+/* ---------- code d'accès ---------- */
+async function essayerCode(c) {
+  try {
+    const r = await fetch(`/telecommande/code?code=${encodeURIComponent(c)}`, { cache: "no-store" });
+    return r.ok ? "bon" : (r.status === 403 ? "faux" : "panne");
+  } catch { return "panne"; }
+}
+async function entrer() {
+  const c = $("#code").value.trim();
+  if (!/^\d{4}$/.test(c)) { $("#codeFaux").textContent = "Il faut 4 chiffres."; return; }
+  const r = await essayerCode(c);
+  if (r === "bon") {
+    code = c; localStorage.setItem("telec-code", c);
+    $("#ecranCode").hidden = true; $("#codeFaux").textContent = ""; brancher();
+  } else {
+    $("#codeFaux").textContent = r === "faux" ? "Ce n'est pas le bon code." : "Le PC de projection ne répond pas.";
+  }
+}
+function demanderCode() {
+  if (flux) { flux.close(); flux = null; }
+  $("#ecranCode").hidden = false; $("#code").value = ""; setTimeout(() => $("#code").focus(), 50);
+}
+$("#bCode").onclick = entrer;
+$("#code").addEventListener("keydown", e => { if (e.key === "Enter") entrer(); });
+$("#code").addEventListener("input", e => { if (e.target.value.length === 4) entrer(); });
+
+/* ---------- liaison avec le pont ---------- */
+function montrerEtat(classe, texte) { $("#etat").className = "etat " + classe; $("#etatTexte").textContent = texte; }
+
+function brancher() {
+  if (flux) flux.close();
+  montrerEtat("attente", "Connexion…");
+  flux = new EventSource(`/telecommande/flux?code=${encodeURIComponent(code)}`);
+  flux.onmessage = e => { etat = JSON.parse(e.data); dessiner(); };
+  flux.onerror = async () => {
+    montrerEtat("coupe", "Coupé");
+    if (flux.readyState === EventSource.CLOSED) {   // refusé : peut-être un nouveau code
+      const r = await essayerCode(code);
+      if (r === "faux") demanderCode(); else setTimeout(brancher, 2000);
+    }
+  };
+}
+
+async function envoyer(ordre) {
+  if (navigator.vibrate) navigator.vibrate(12);
+  try {
+    const r = await fetch(`/telecommande/action?code=${encodeURIComponent(code)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ordre) });
+    if (r.status === 403) demanderCode();
+    else if (!r.ok) toast("Ordre refusé");
+  } catch { toast("Le PC de projection ne répond pas"); }
+}
+
+let minuteurToast;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(minuteurToast); minuteurToast = setTimeout(() => el.classList.remove("on"), 1800); }
+
+/* ---------- dessin ---------- */
+function echapper(t) { return (t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function dessiner() {
+  const vp = etat.vp;
+  if (vp) montrerEtat("ok", etat.projection ? "En projection" : "Relié");
+  else montrerEtat("attente", "VideoPsalm fermé");
+  $("#titre").textContent = vp ? (etat.titre || "Agenda sans nom") : "Ouvrir VideoPsalm sur le PC de projection";
+  $("#nomAgenda").textContent = vp ? (etat.titre || "Agenda") : "Agenda";
+
+  // aperçu : l'image de VideoPsalm si le pont la voit, sinon le texte de la diapositive en cours
+  const enCours = (etat.diapos || []).find(d => d.actif);
+  if (vp && etat.image) {
+    if (etat.image !== imageVue) {
+      imageVue = etat.image;
+      $("#image").src = `/telecommande/apercu.jpg?code=${encodeURIComponent(code)}&v=${etat.image}`;
+    }
+    $("#image").hidden = false; $("#texteEcran").textContent = "";
+  } else {
+    $("#image").hidden = true;
+    $("#texteEcran").textContent = vp ? (enCours ? enCours.texte : "") : "VideoPsalm n'est pas ouvert";
+  }
+  const b = [];
+  if (vp && !etat.projection) b.push('<span class="gris">PAS EN PROJECTION</span>');
+  if (etat.noir) b.push('<span class="rouge">ÉCRAN NOIR</span>');
+  if (etat.bouclier) b.push('<span class="violet">BOUCLIER</span>');
+  if (etat.texte_masque) b.push("<span>TEXTE MASQUÉ</span>");
+  if (etat.fige) b.push("<span>FIGÉ</span>");
+  $("#badges").innerHTML = b.join("");
+
+  // boutons
+  $("#bNoir").classList.toggle("on", !!etat.noir);
+  $("#bBouclier").classList.toggle("on", !!etat.bouclier);
+  $("#bTexte").classList.toggle("on", !!etat.texte_masque);
+  document.querySelectorAll("#barre button").forEach(x => x.disabled = !vp);
+
+  // diapositives
+  const diapos = etat.diapos || [];
+  const agendaActif = (etat.agenda || []).find(a => a.actif);
+  $("#titreDiapos").textContent = agendaActif ? agendaActif.texte : "Diapositives";
+  $("#diapos").innerHTML = diapos.length
+    ? diapos.map(d => `<li data-i="${d.i}" class="${d.actif ? "sel" : ""} ${d.cachee ? "cachee" : ""}">
+        <span class="dl">${echapper(d.num)}</span><span class="dt">${echapper(d.texte)}</span></li>`).join("")
+      + '<li class="plus">VideoPsalm montre les diapositives autour de celle en cours</li>'
+    : `<li class="vide">${vp ? "Choisis un chant ou un passage dans l'onglet Agenda." : "En attente de VideoPsalm…"}</li>`;
+  const sel = $("#diapos li.sel");
+  if (sel && sel.dataset.i !== $("#diapos").dataset.vu) {
+    $("#diapos").dataset.vu = sel.dataset.i;
+    sel.scrollIntoView({ block: "nearest" });
+  }
+
+  // agenda
+  const agenda = etat.agenda || [];
+  $("#agenda").innerHTML = agenda.length
+    ? agenda.map(a => `<li data-i="${a.i}" class="${a.actif ? "sel" : ""}"><span class="ic ${/^[1-3]?\s?[A-ZÉ][a-zéèëï]+\s\d+:\d/.test(a.texte) ? "ic-bible" : "ic-chant"}" style="width:18px;height:18px"></span><span class="nom">${echapper(a.texte)}</span></li>`).join("")
+    : `<li class="vide">${vp ? "L'agenda est vide." : "En attente de VideoPsalm…"}</li>`;
+}
+
+/* ---------- gestes ---------- */
+$("#diapos").addEventListener("click", e => {
+  const li = e.target.closest("li[data-i]"); if (!li) return;
+  const d = (etat.diapos || []).find(x => x.i == li.dataset.i); if (!d) return;
+  envoyer({ action: "diapo", i: d.i, texte: d.texte });
+});
+$("#agenda").addEventListener("click", e => {
+  const li = e.target.closest("li[data-i]"); if (!li) return;
+  const a = (etat.agenda || []).find(x => x.i == li.dataset.i); if (!a) return;
+  envoyer({ action: "agenda", i: a.i, texte: a.texte });
+  choisirOnglet("diapos");
+});
+$("#bSuivant").onclick = () => envoyer({ action: "suivant" });
+$("#bPrecedent").onclick = () => envoyer({ action: "precedent" });
+$("#bNoir").onclick = () => envoyer({ action: "noir" });
+$("#bTexte").onclick = () => envoyer({ action: "texte" });
+$("#bBouclier").onclick = () => envoyer({ action: "bouclier" });
+
+function choisirOnglet(o) {
+  document.body.dataset.onglet = o;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => choisirOnglet(b.dataset.o));
+
+/* ---------- départ ---------- */
+(async () => {
+  if (!code) return demanderCode();
+  const r = await essayerCode(code);
+  if (r === "faux") demanderCode(); else brancher();
+})();
+</script>
+</body>
+</html>

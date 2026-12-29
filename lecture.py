@@ -103,6 +103,7 @@ class VideoPsalm:
         self.panneau = None     # contrôle UIA du panneau des diapositives
         self.derniere_empreinte = None
         self.empreinte_precedente = None
+        self.image = None       # dernière image stable de l'aperçu (pour la télécommande)
 
     def localiser(self) -> bool:
         auto.SetGlobalSearchTimeout(1)
@@ -148,6 +149,7 @@ class VideoPsalm:
         if not stable or empreinte == self.derniere_empreinte:
             return None
         self.derniere_empreinte = empreinte
+        self.image = zone
         w, h = zone.size
         haut, bas = int(h * 0.09), int(h * 0.92)
         entete = " ".join(self.ocr.lire(zone.crop((int(w * 0.55), 0, w, haut)), 3))

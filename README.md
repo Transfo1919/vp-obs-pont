@@ -30,6 +30,17 @@ Ouvrir **Pont VideoPsalm OBS** en même temps que VideoPsalm et laisser la fenê
 3. Si macOS demande « OBS souhaite trouver des appareils sur votre réseau local » : **Autoriser**.
    Si c'était refusé : Réglages Système > Confidentialité et sécurité > **Réseau local** > activer OBS, puis quitter OBS (Cmd+Q) et le relancer.
 
+## Télécommande sur téléphone
+Un téléphone branché sur le même Wi-Fi peut piloter VideoPsalm : voir ce qui est projeté, choisir un chant de l'agenda ou une diapositive, Suivant, Précédent, écran noir, texte masqué, bouclier.
+
+![La télécommande](apercu/telecommande.png)
+
+1. Sur le téléphone, ouvrir l'adresse affichée dans la carte **Télécommande** de la fenêtre du pont, par exemple `http://192.168.1.20:8765/telecommande`.
+2. Taper le **code à 4 chiffres** affiché à côté. Le téléphone le garde. Le code empêche une autre personne sur le Wi-Fi de l'église de prendre la main ; pour le changer, effacer `%APPDATA%\Pont VideoPsalm OBS\code-telecommande.txt` et relancer le pont.
+3. Astuce : ajouter la page à l'écran d'accueil du téléphone.
+
+VideoPsalm n'a pas besoin d'être au premier plan. Il ne donne que les diapositives visibles dans sa liste (environ 6 autour de celle en cours) : pour un long passage, la liste du téléphone suit la diapositive en cours.
+
 ## Si le bandeau n'apparaît pas
 - La fenêtre du pont indique « aucun bandeau relié » : ouvrir la même adresse dans Safari sur le Mac.
   - Safari affiche la page mais pas OBS : permission « Réseau local » d'OBS.

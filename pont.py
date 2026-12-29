@@ -2,22 +2,29 @@
 
 Lancer sur le PC de projection :  python pont.py   (port 8765 par défaut)
 Dans OBS (PC live) : source Navigateur sur http://<adresse du PC de projection>:8765/
+Télécommande (téléphone sur le même Wi-Fi) : http://<adresse du PC de projection>:8765/telecommande
 """
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import os
+import secrets
 import re
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 from pathlib import Path
 
 from bible import Bible
 from lecture import VideoPsalm
+from telecommande import Telecommande
 
 DOSSIER = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+DOSSIER_DONNEES = Path(os.environ.get("APPDATA", Path.home())) / "Pont VideoPsalm OBS"
 REF_LUE = re.compile(r"((?:[1-3]\s?)?[A-ZÉ][\wéèêëîïôûüç]+)\s+(\d+)\s*[:.]\s*(\d+(?:\s*-\s*\d+)?)")
 
 
@@ -28,6 +35,10 @@ class Etat:
         self.cond = threading.Condition()
         self.vp_ouvert = False   # VideoPsalm trouvé
         self.clients = 0         # pages du bandeau connectées (OBS, navigateur)
+        self.apercu = b""        # image JPEG de ce que VideoPsalm projette
+        self.telec = Telecommande()
+        self.code = code_acces()
+        self.telephones = 0      # télécommandes ouvertes
 
     def publier(self, m: dict):
         with self.cond:
@@ -36,6 +47,32 @@ class Etat:
             self.message, self.version = m, self.version + 1
             self.cond.notify_all()
         print(time.strftime("%H:%M:%S"), m.get("reference") or "(rien)", "|", (m.get("texte") or "")[:70], flush=True)
+
+
+def code_acces() -> str:
+    """Code à 4 chiffres demandé par la télécommande ; gardé d'un lancement à l'autre."""
+    f = DOSSIER_DONNEES / "code-telecommande.txt"
+    try:
+        code = f.read_text(encoding="utf-8").strip()
+        if len(code) == 4 and code.isdigit():
+            return code
+    except OSError:
+        pass
+    code = f"{secrets.randbelow(10000):04d}"
+    try:
+        DOSSIER_DONNEES.mkdir(parents=True, exist_ok=True)
+        f.write_text(code, encoding="utf-8")
+    except OSError:
+        pass
+    return code
+
+
+def jpeg(img) -> bytes:
+    img = img.copy()
+    img.thumbnail((640, 360))
+    b = io.BytesIO()
+    img.save(b, "JPEG", quality=70)
+    return b.getvalue()
 
 
 def interpreter(lecture, bible: Bible) -> dict:
@@ -72,6 +109,8 @@ def boucle(etat: Etat, intervalle: float):
             attente_vp = False
             etat.vp_ouvert = True
             if lecture is not None:
+                if vp.image is not None:
+                    etat.apercu = jpeg(vp.image)
                 etat.publier(interpreter(lecture, bible))
         except Exception as e:  # le pont ne doit jamais s'arrêter pendant le culte
             print("Erreur :", e, flush=True)
@@ -84,12 +123,79 @@ def boucle(etat: Etat, intervalle: float):
 def creer_serveur(etat: Etat, port: int) -> ThreadingHTTPServer:
     """Serveur prêt à lancer avec serve_forever() ; OSError si le port est déjà pris."""
     page = (DOSSIER / "bandeau.html").read_bytes()
+    page_telec = (DOSSIER / "telecommande.html").read_bytes()
+    telec = etat.telec
 
     class Gestion(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
+        def _envoyer(self, code: int, type_: str, corps: bytes):
+            self.send_response(code)
+            self.send_header("Content-Type", type_)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(corps)
+
+        def _code_bon(self) -> bool:
+            q = parse_qs(urlparse(self.path).query)
+            return secrets.compare_digest(q.get("code", [""])[0], etat.code)
+
+        def _flux_telecommande(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            vu, image_vue = -1, None
+            with telec.cond:
+                etat.telephones += 1
+            try:
+                while True:
+                    with telec.cond:
+                        if telec.version == vu:
+                            telec.cond.wait(1)
+                        m, v = telec.etat, telec.version
+                    image = hash(etat.apercu)
+                    if v != vu or image != image_vue:
+                        m = dict(m, image=image if etat.apercu else None)
+                        self.wfile.write(f"data: {json.dumps(m, ensure_ascii=False)}\n\n".encode())
+                        vu, image_vue = v, image
+                    else:
+                        self.wfile.write(b": ok\n\n")
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            finally:
+                with telec.cond:
+                    etat.telephones -= 1
+
+        def do_POST(self):
+            if urlparse(self.path).path != "/telecommande/action":
+                return self.send_error(404)
+            if not self._code_bon():
+                return self._envoyer(403, "text/plain; charset=utf-8", "code faux".encode())
+            try:
+                n = min(int(self.headers.get("Content-Length", 0)), 10000)
+                ordre = json.loads(self.rfile.read(n) or b"{}")
+            except ValueError:
+                return self.send_error(400)
+            telec.ordonner(ordre)
+            self._envoyer(200, "application/json", b'{"ok":true}')
+
         def do_GET(self):
+            chemin = urlparse(self.path).path
+            if chemin in ("/telecommande", "/telecommande/"):
+                return self._envoyer(200, "text/html; charset=utf-8", page_telec)
+            if chemin in ("/telecommande/flux", "/telecommande/apercu.jpg", "/telecommande/code"):
+                if not self._code_bon():
+                    return self._envoyer(403, "text/plain; charset=utf-8", "code faux".encode())
+                if chemin == "/telecommande/flux":
+                    return self._flux_telecommande()
+                if chemin == "/telecommande/code":
+                    return self._envoyer(200, "application/json", b'{"ok":true}')
+                if not etat.apercu:
+                    return self.send_error(404)
+                return self._envoyer(200, "image/jpeg", etat.apercu)
             if self.path.split("?")[0] in ("/", "/bandeau.html"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -142,7 +248,9 @@ def main():
     a = p.parse_args()
     etat = Etat()
     threading.Thread(target=boucle, args=(etat, a.intervalle), daemon=True).start()
+    etat.telec.demarrer()
     print(f"Pont VideoPsalm -> OBS : http://localhost:{a.port}/  (Ctrl+C pour arrêter)", flush=True)
+    print(f"Télécommande : http://<adresse de ce PC>:{a.port}/telecommande   code {etat.code}", flush=True)
     creer_serveur(etat, a.port).serve_forever()
 
 
