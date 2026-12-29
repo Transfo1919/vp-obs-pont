@@ -5,7 +5,7 @@ Affiche le verset projeté dans VideoPsalm en bandeau dans le direct OBS.
 ![Le bandeau dans le direct](apercu/1-exode.png)
 
 ## Installer (PC de projection, Windows)
-1. Télécharger `Installer-Pont-VideoPsalm-OBS-1.0.exe` dans la page **Releases** du dépôt, puis le lancer.
+1. Télécharger `Installer-Pont-VideoPsalm-OBS-1.1.exe` dans la page **Releases** du dépôt, puis le lancer.
    - Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même (le logiciel n'est pas signé).
 2. L'installateur met une icône sur le Bureau et ouvre le pare-feu pour les réseaux privés. Rien d'autre à installer.
 3. Le Wi-Fi du PC doit être en **Réseau privé** : Paramètres > Réseau et Internet > Wi-Fi > (nom du réseau) > Réseau privé.
@@ -60,12 +60,13 @@ VideoPsalm n'a pas besoin d'être au premier plan. Il ne donne que les diapositi
 
 ## Fabriquer le logiciel
 
-Appli Android : dans `appli-android`, `flutter build apk --release`, puis copier `build/app/outputs/flutter-apk/app-release.apk` en `dist/Telecommande-Bethesda.apk`.
-L'appli cherche le pont en envoyant `BETHESDA-PONT?` en UDP sur le port 8766 à tout le réseau ; le pont répond avec son nom et son port.
 ```
 python -m venv .venv
 .venv\Scripts\pip install customtkinter pillow uiautomation comtypes pyinstaller winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging winrt-Windows.Storage.Streams winrt-Windows.Globalization winrt-Windows.Foundation winrt-Windows.Foundation.Collections
-.venv\Scripts\pyinstaller --noconfirm --onefile --windowed --noupx --name "Pont VideoPsalm OBS" --icon ressources/icone.ico --version-file version_info.txt --add-data "bandeau.html;." --add-data "ressources/icone.ico;." --collect-data customtkinter --collect-all winrt --collect-all uiautomation --collect-submodules comtypes app.py
+.venv\Scripts\pyinstaller --noconfirm --onefile --windowed --noupx --name "Pont VideoPsalm OBS" --icon ressources/icone.ico --version-file version_info.txt --add-data "bandeau.html;." --add-data "telecommande.html;." --add-data "ressources/icone.ico;." --collect-data customtkinter --collect-all winrt --collect-all uiautomation --collect-submodules comtypes app.py
 ISCC installateur.iss
 ```
 Le logiciel et l'installateur sont dans `dist\`. Sans fenêtre : `python pont.py` (affiche les versets dans la console).
+
+Appli Android : dans `appli-android`, `flutter build apk --release`, puis copier `build/app/outputs/flutter-apk/app-release.apk` en `dist/Telecommande-Bethesda.apk`.
+L'appli cherche le pont en envoyant `BETHESDA-PONT?` en UDP sur le port 8766 à tout le réseau ; le pont répond avec son nom et son port.

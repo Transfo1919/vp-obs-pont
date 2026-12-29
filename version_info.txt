@@ -2,8 +2,8 @@
 # Utilisé par PyInstaller : --version-file version_info.txt
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 1, 0, 0),
+    prodvers=(1, 1, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -16,12 +16,12 @@ VSVersionInfo(
       StringTable('040C04B0', [
         StringStruct('CompanyName', 'Pont VideoPsalm OBS'),
         StringStruct('FileDescription', "Bandeau du verset VideoPsalm dans OBS"),
-        StringStruct('FileVersion', '1.0.0.0'),
+        StringStruct('FileVersion', '1.1.0.0'),
         StringStruct('InternalName', 'pont'),
         StringStruct('LegalCopyright', 'Pont VideoPsalm OBS'),
         StringStruct('OriginalFilename', 'Pont VideoPsalm OBS.exe'),
         StringStruct('ProductName', 'Pont VideoPsalm OBS'),
-        StringStruct('ProductVersion', '1.0.0.0')
+        StringStruct('ProductVersion', '1.1.0.0')
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [1036, 1200])])
