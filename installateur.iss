@@ -1,7 +1,7 @@
 ; Installateur du pont VideoPsalm -> OBS (Inno Setup 6)
 ; Fabriquer : ISCC installateur.iss  (après PyInstaller, voir LISEZMOI)
 #define Nom "Pont VideoPsalm OBS"
-#define Version "1.0"
+#define Version "1.1"
 #define Exe "Pont VideoPsalm OBS.exe"
 
 [Setup]
@@ -40,6 +40,7 @@ Name: "{autodesktop}\{#Nom}"; Filename: "{app}\{#Exe}"; Tasks: bureau
 ; Pare-feu : OBS sur l'autre PC doit pouvoir joindre le pont (réseaux privés seulement)
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#Nom}"""; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nom}"" dir=in action=allow program=""{app}\{#Exe}"" protocol=TCP localport=8765 profile=private enable=yes"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nom}"" dir=in action=allow program=""{app}\{#Exe}"" protocol=UDP localport=8766 profile=private enable=yes"; Flags: runhidden
 Filename: "{app}\{#Exe}"; Description: "Ouvrir le pont maintenant"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]

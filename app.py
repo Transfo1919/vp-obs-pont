@@ -207,6 +207,7 @@ def main():
         threading.Thread(target=serveur.serve_forever, daemon=True).start()
         threading.Thread(target=pont.boucle, args=(etat, 0.3), daemon=True).start()
         etat.telec.demarrer()
+        pont.demarrer_decouverte(PORT)
     Fenetre(etat, erreur).racine.mainloop()
 
 

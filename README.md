@@ -35,6 +35,12 @@ Un téléphone branché sur le même Wi-Fi peut piloter VideoPsalm : voir ce qui
 
 ![La télécommande](apercu/telecommande.png)
 
+**Avec l'appli Android** (`Telecommande-Bethesda.apk`, dans la page Releases) : elle trouve toute seule le PC de projection sur le Wi-Fi, garde l'écran allumé, et les boutons de volume font Suivant (volume bas) et Précédent (volume haut).
+- Installer : ouvrir l'APK sur le téléphone, autoriser l'installation depuis cette source si Android le demande.
+- Si l'appli ne trouve pas le PC : taper l'adresse affichée dans la fenêtre du pont.
+
+**Sans l'appli** (iPhone, ou tout autre téléphone) :
+
 1. Sur le téléphone, ouvrir l'adresse affichée dans la carte **Télécommande** de la fenêtre du pont, par exemple `http://192.168.1.20:8765/telecommande`.
 2. Taper le **code à 4 chiffres** affiché à côté. Le téléphone le garde. Le code empêche une autre personne sur le Wi-Fi de l'église de prendre la main ; pour le changer, effacer `%APPDATA%\Pont VideoPsalm OBS\code-telecommande.txt` et relancer le pont.
 3. Astuce : ajouter la page à l'écran d'accueil du téléphone.
@@ -53,6 +59,9 @@ VideoPsalm n'a pas besoin d'être au premier plan. Il ne donne que les diapositi
 - Les chants ne sont pas envoyés : le bandeau se cache.
 
 ## Fabriquer le logiciel
+
+Appli Android : dans `appli-android`, `flutter build apk --release`, puis copier `build/app/outputs/flutter-apk/app-release.apk` en `dist/Telecommande-Bethesda.apk`.
+L'appli cherche le pont en envoyant `BETHESDA-PONT?` en UDP sur le port 8766 à tout le réseau ; le pont répond avec son nom et son port.
 ```
 python -m venv .venv
 .venv\Scripts\pip install customtkinter pillow uiautomation comtypes pyinstaller winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging winrt-Windows.Storage.Streams winrt-Windows.Globalization winrt-Windows.Foundation winrt-Windows.Foundation.Collections

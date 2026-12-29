@@ -11,6 +11,7 @@ import io
 import json
 import os
 import secrets
+import socket
 import re
 import sys
 import threading
@@ -25,6 +26,8 @@ from telecommande import Telecommande
 
 DOSSIER = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 DOSSIER_DONNEES = Path(os.environ.get("APPDATA", Path.home())) / "Pont VideoPsalm OBS"
+PORT_DECOUVERTE = 8766          # UDP : l'appli téléphone demande « où est le pont ? »
+QUESTION_DECOUVERTE = b"BETHESDA-PONT?"
 REF_LUE = re.compile(r"((?:[1-3]\s?)?[A-ZÉ][\wéèêëîïôûüç]+)\s+(\d+)\s*[:.]\s*(\d+(?:\s*-\s*\d+)?)")
 
 
@@ -73,6 +76,26 @@ def jpeg(img) -> bytes:
     b = io.BytesIO()
     img.save(b, "JPEG", quality=70)
     return b.getvalue()
+
+
+def demarrer_decouverte(port_http: int, hote: str = "0.0.0.0"):
+    """Répond à l'appli téléphone qui cherche le pont sur le Wi-Fi (message envoyé à tout le réseau)."""
+    def boucle_decouverte():
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.bind((hote, PORT_DECOUVERTE))
+        except OSError as e:
+            print("Recherche par l'appli indisponible :", e, flush=True)
+            return
+        reponse = json.dumps({"pont": 1, "nom": socket.gethostname(), "port": port_http}).encode()
+        while True:
+            try:
+                donnees, adresse = s.recvfrom(256)
+                if donnees.strip() == QUESTION_DECOUVERTE:
+                    s.sendto(reponse, adresse)
+            except OSError:
+                time.sleep(0.5)
+    threading.Thread(target=boucle_decouverte, daemon=True).start()
 
 
 def interpreter(lecture, bible: Bible) -> dict:
@@ -249,6 +272,7 @@ def main():
     etat = Etat()
     threading.Thread(target=boucle, args=(etat, a.intervalle), daemon=True).start()
     etat.telec.demarrer()
+    demarrer_decouverte(a.port)
     print(f"Pont VideoPsalm -> OBS : http://localhost:{a.port}/  (Ctrl+C pour arrêter)", flush=True)
     print(f"Télécommande : http://<adresse de ce PC>:{a.port}/telecommande   code {etat.code}", flush=True)
     creer_serveur(etat, a.port).serve_forever()
